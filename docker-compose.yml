@@ -1,0 +1,325 @@
+# =====================================================
+# Food Delivery System - Docker Compose Configuration
+# =====================================================
+
+version: '3.8'
+
+services:
+  # =====================================================
+  # DATABASE SERVICE (MySQL)
+  # =====================================================
+  mysql:
+    image: mysql:8.0
+    container_name: food-delivery-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: Vapcare@24x7
+      MYSQL_DATABASE: food_delivery_db
+      MYSQL_USER: fooddelivery
+      MYSQL_PASSWORD: Vapcare@24x7
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init:/docker-entrypoint-initdb.d
+    networks:
+      - food-delivery-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pVapcare@24x7"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # =====================================================
+  # BACKEND SERVICE (Spring Boot)
+  # =====================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: food-delivery-backend
+    restart: unless-stopped
+    environment:
+      # Database Configuration
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/food_delivery_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Vapcare@24x7
+      
+      # JWT Configuration
+      JWT_SECRET: ${JWT_SECRET:-YourSecretKeyForJWTTokenGenerationShouldBeVeryLongAndSecureForProduction2024}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      
+      # Email Configuration
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-your-email@gmail.com}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-your-app-password}
+      
+      # Payment Gateway
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-your_razorpay_key_id}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-your_razorpay_key_secret}
+      
+      # Cloudinary Configuration
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-your_cloud_name}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-your_api_key}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-your_api_secret}
+      
+      # Google Maps API
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-your_google_maps_api_key}
+      
+      # Twilio SMS
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-your_account_sid}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-your_auth_token}
+      
+      # Application Configuration
+      SPRING_PROFILES_ACTIVE: docker
+      SERVER_PORT: 8080
+    ports:
+      - "8080:8080"
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - food-delivery-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # =====================================================
+  # FRONTEND SERVICE (React)
+  # =====================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_API_BASE_URL: ${REACT_APP_API_BASE_URL:-http://localhost:8080/api}
+        REACT_APP_GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-your_google_maps_api_key}
+        REACT_APP_RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-your_razorpay_key_id}
+    container_name: food-delivery-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    depends_on:
+      - backend
+    networks:
+      - food-delivery-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # =====================================================
+  # REDIS CACHE SERVICE
+  # =====================================================
+  redis:
+    image: redis:7-alpine
+    container_name: food-delivery-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - food-delivery-network
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-fooddelivery123}
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # =====================================================
+  # NGINX REVERSE PROXY
+  # =====================================================
+  nginx:
+    image: nginx:alpine
+    container_name: food-delivery-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./ssl:/etc/nginx/ssl
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - food-delivery-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # =====================================================
+  # MONITORING SERVICES
+  # =====================================================
+  
+  # Prometheus for metrics collection
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: food-delivery-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    networks:
+      - food-delivery-network
+
+  # Grafana for metrics visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: food-delivery-grafana
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin123}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - food-delivery-network
+
+  # Elasticsearch for logging and search
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: food-delivery-elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - food-delivery-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9200/_cluster/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Kibana for log analysis
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: food-delivery-kibana
+    restart: unless-stopped
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - food-delivery-network
+
+  # =====================================================
+  # TESTING SERVICES
+  # =====================================================
+  
+  # Mailhog for email testing in development
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: food-delivery-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+    networks:
+      - food-delivery-network
+    profiles:
+      - development
+
+  # =====================================================
+  # BACKUP SERVICE
+  # =====================================================
+  backup:
+    image: alpine:latest
+    container_name: food-delivery-backup
+    restart: "no"
+    volumes:
+      - mysql_data:/backup/mysql
+      - backend_uploads:/backup/uploads
+      - ./backups:/backups
+    command: >
+      sh -c "
+        apk add --no-cache mysql-client tar gzip &&
+        tar -czf /backups/uploads-backup-$$(date +%Y%m%d_%H%M%S).tar.gz -C /backup/uploads . &&
+        mysqldump -h mysql -u root -pVapcare@24x7 food_delivery_db | gzip > /backups/database-backup-$$(date +%Y%m%d_%H%M%S).sql.gz
+      "
+    depends_on:
+      - mysql
+    networks:
+      - food-delivery-network
+    profiles:
+      - backup
+
+# =====================================================
+# NETWORKS
+# =====================================================
+networks:
+  food-delivery-network:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.20.0.0/16
+
+# =====================================================
+# VOLUMES
+# =====================================================
+volumes:
+  # Database
+  mysql_data:
+    driver: local
+  
+  # Backend
+  backend_uploads:
+    driver: local
+  backend_logs:
+    driver: local
+  
+  # Cache
+  redis_data:
+    driver: local
+  
+  # Logs
+  nginx_logs:
+    driver: local
+  
+  # Monitoring
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  elasticsearch_data:
+    driver: local
