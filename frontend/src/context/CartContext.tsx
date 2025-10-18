@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 // Types
 interface CartItem {
@@ -15,14 +15,25 @@ interface CartItem {
   specialInstructions?: string;
 }
 
+interface OrderHistoryItem {
+  id: string;
+  items: CartItem[];
+  totalAmount: number;
+  orderDate: string;
+  restaurantName: string;
+  status: 'pending' | 'confirmed' | 'preparing' | 'ready' | 'delivered';
+}
+
 interface CartContextType {
   items: CartItem[];
   itemCount: number;
   totalAmount: number;
+  orderHistory: OrderHistoryItem[];
   addToCart: (item: Omit<CartItem, 'id'>) => void;
   updateQuantity: (id: number, quantity: number) => void;
   removeFromCart: (id: number) => void;
   clearCart: () => void;
+  placeOrder: () => void;
   getCartTotal: () => number;
   getItemQuantity: (menuItemId: number) => number;
 }
@@ -46,12 +57,30 @@ export const useCart = () => {
 // Cart Provider Component
 export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [orderHistory, setOrderHistory] = useState<OrderHistoryItem[]>([]);
+
+  // Load order history from localStorage on mount
+  useEffect(() => {
+    const savedHistory = localStorage.getItem('orderHistory');
+    if (savedHistory) {
+      try {
+        setOrderHistory(JSON.parse(savedHistory));
+      } catch (error) {
+        console.error('Failed to load order history:', error);
+      }
+    }
+  }, []);
+
+  // Save order history to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('orderHistory', JSON.stringify(orderHistory));
+  }, [orderHistory]);
 
   const addToCart = (newItem: Omit<CartItem, 'id'>) => {
     setItems(prevItems => {
       // Check if item already exists (same menuItemId, variant, and customizations)
       const existingItemIndex = prevItems.findIndex(
-        item => 
+        item =>
           item.menuItemId === newItem.menuItemId &&
           item.variant === newItem.variant &&
           JSON.stringify(item.customizations) === JSON.stringify(newItem.customizations)
@@ -79,8 +108,8 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
       return;
     }
 
-    setItems(prevItems => 
-      prevItems.map(item => 
+    setItems(prevItems =>
+      prevItems.map(item =>
         item.id === id ? { ...item, quantity } : item
       )
     );
@@ -92,6 +121,22 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
 
   const clearCart = () => {
     setItems([]);
+  };
+
+  const placeOrder = () => {
+    if (items.length === 0) return;
+
+    const order: OrderHistoryItem = {
+      id: `order_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      items: [...items],
+      totalAmount: getCartTotal(),
+      orderDate: new Date().toISOString(),
+      restaurantName: items[0]?.restaurantName || 'Unknown Restaurant',
+      status: 'pending'
+    };
+
+    setOrderHistory(prev => [order, ...prev]);
+    clearCart();
   };
 
   const getCartTotal = () => {
@@ -110,10 +155,12 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
     items,
     itemCount,
     totalAmount,
+    orderHistory,
     addToCart,
     updateQuantity,
     removeFromCart,
     clearCart,
+    placeOrder,
     getCartTotal,
     getItemQuantity
   };
