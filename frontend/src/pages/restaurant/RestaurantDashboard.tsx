@@ -1,17 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Button, Badge, Alert, Table } from 'react-bootstrap';
-import { 
-  Store, 
-  ShoppingBag, 
-  DollarSign, 
-  Plus, 
-  Edit, 
+import {
+  Store,
+  ShoppingBag,
+  DollarSign,
+  Plus,
+  Edit,
   Eye,
   Star,
   TrendingUp
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { restaurantService } from '../../services/restaurantService';
 
 interface RestaurantData {
   id: number;
@@ -21,6 +22,8 @@ interface RestaurantData {
   address: string;
   phone: string;
   email: string;
+  imageUrl?: string;
+  coverImageUrl?: string;
   isActive: boolean;
   isVerified: boolean;
   rating: number;
@@ -60,43 +63,59 @@ const RestaurantDashboard: React.FC = () => {
   const loadRestaurantData = async () => {
     try {
       setLoading(true);
-      // TODO: Replace with actual API call
-      // For now, use mock data
-      const mockRestaurant: RestaurantData = {
-        id: 1,
-        name: "Demo Restaurant",
-        description: "Authentic cuisine with fresh ingredients",
-        cuisine: "Indian, Chinese",
-        address: "123 Food Street, City",
-        phone: "+1 (555) 123-4567",
-        email: "demo@restaurant.com",
-        isActive: true,
-        isVerified: true,
-        rating: 4.5,
-        totalOrders: 127,
-        totalRevenue: 12500
+
+      // Fetch owner's restaurants
+      const myRestaurants = await restaurantService.getMyRestaurants();
+
+      if (myRestaurants.length === 0) {
+        setRestaurant(null);
+        setLoading(false);
+        return;
+      }
+
+      // Use the first restaurant (or implement restaurant selection if multiple)
+      const restaurantData = myRestaurants[0];
+
+      // Convert backend response to frontend format
+      const restaurant: RestaurantData = {
+        id: restaurantData.id,
+        name: restaurantData.name,
+        description: restaurantData.description,
+        cuisine: restaurantData.cuisines.map(c => c.name).join(', '),
+        address: restaurantData.address,
+        phone: restaurantData.phoneNumber,
+        email: restaurantData.email,
+        imageUrl: restaurantData.imageUrl,
+        coverImageUrl: restaurantData.coverImageUrl,
+        isActive: restaurantData.isActive,
+        isVerified: true, // TODO: Add verification status to backend
+        rating: restaurantData.rating,
+        totalOrders: 0, // TODO: Add order count to backend response
+        totalRevenue: 0 // TODO: Add revenue calculation to backend
       };
-      
+
+      // TODO: Fetch real order summary from backend
       const mockOrderSummary: OrderSummary = {
-        pending: 3,
-        confirmed: 2,
-        preparing: 5,
-        ready: 1,
-        outForDelivery: 4,
-        delivered: 45,
-        cancelled: 2
+        pending: 0,
+        confirmed: 0,
+        preparing: 0,
+        ready: 0,
+        outForDelivery: 0,
+        delivered: 0,
+        cancelled: 0
       };
-      
-      setRestaurant(mockRestaurant);
+
+      setRestaurant(restaurant);
       setOrderSummary(mockOrderSummary);
     } catch (error) {
       console.error('Failed to load restaurant data:', error);
+      // TODO: Add proper error handling with toast notifications
     } finally {
       setLoading(false);
     }
   };
 
-  if (user?.role !== 'RESTAURANT') {
+  if (user?.role !== 'RESTAURANT_OWNER') {
     return (
       <Container className="py-5">
         <Alert variant="warning">
@@ -122,8 +141,8 @@ const RestaurantDashboard: React.FC = () => {
                 <p className="text-muted mb-4">
                   You haven't created a restaurant yet. Create your restaurant profile to start managing orders and menu.
                 </p>
-                <Button 
-                  size="lg" 
+                <Button
+                  size="lg"
                   onClick={() => navigate('/restaurant/profile')}
                   className="px-4"
                 >
@@ -180,7 +199,16 @@ const RestaurantDashboard: React.FC = () => {
               <Row className="align-items-center">
                 <Col md={8}>
                   <div className="d-flex align-items-center mb-3">
-                    <Store size={32} className="text-primary me-3" />
+                    {restaurant?.imageUrl ? (
+                      <img
+                        src={restaurant.imageUrl}
+                        alt={`${restaurant.name} logo`}
+                        className="rounded-circle me-3"
+                        style={{ width: '64px', height: '64px', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <Store size={32} className="text-primary me-3" />
+                    )}
                     <div>
                       <h4 className="fw-bold mb-1">{restaurant?.name}</h4>
                       <p className="text-muted mb-0">{restaurant?.cuisine}</p>
@@ -206,7 +234,7 @@ const RestaurantDashboard: React.FC = () => {
                     <span className="fw-bold">{restaurant?.rating}</span>
                     <span className="text-muted ms-1">rating</span>
                   </div>
-                  <Button variant="outline-primary" size="sm">
+                  <Button variant="outline-primary" size="sm" onClick={() => navigate('/restaurant/profile')}>
                     <Edit size={14} className="me-1" />
                     Edit Profile
                   </Button>
@@ -334,8 +362,8 @@ const RestaurantDashboard: React.FC = () => {
             <Card.Body className="p-4">
               <Row>
                 <Col md={3}>
-                  <Button 
-                    variant="outline-primary" 
+                  <Button
+                    variant="outline-primary"
                     className="w-100 py-3"
                     onClick={() => navigate('/restaurant/menu')}
                   >
@@ -344,8 +372,8 @@ const RestaurantDashboard: React.FC = () => {
                   </Button>
                 </Col>
                 <Col md={3}>
-                  <Button 
-                    variant="outline-success" 
+                  <Button
+                    variant="outline-success"
                     className="w-100 py-3"
                     onClick={() => navigate('/restaurant/orders')}
                   >
@@ -354,8 +382,8 @@ const RestaurantDashboard: React.FC = () => {
                   </Button>
                 </Col>
                 <Col md={3}>
-                  <Button 
-                    variant="outline-info" 
+                  <Button
+                    variant="outline-info"
                     className="w-100 py-3"
                     onClick={() => navigate('/restaurant/analytics')}
                   >
@@ -364,8 +392,8 @@ const RestaurantDashboard: React.FC = () => {
                   </Button>
                 </Col>
                 <Col md={3}>
-                  <Button 
-                    variant="outline-secondary" 
+                  <Button
+                    variant="outline-secondary"
                     className="w-100 py-3"
                     onClick={() => navigate('/restaurant/profile')}
                   >

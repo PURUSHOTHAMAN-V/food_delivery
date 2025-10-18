@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080/api';
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || '/api';
 
 // Create axios instance with base configuration
 const api = axios.create({
@@ -15,6 +15,10 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
+    // Do not attach Authorization header for auth endpoints
+    if (config.url && (config.url.startsWith('/auth') || config.url.includes('/auth/'))) {
+      return config;
+    }
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -39,7 +43,7 @@ api.interceptors.response.use(
 );
 
 export interface LoginRequest {
-  email: string;
+  username: string;
   password: string;
 }
 
@@ -69,20 +73,52 @@ export const authService = {
   // Login user
   login: async (credentials: LoginRequest): Promise<AuthResponse> => {
     try {
-      const response = await api.post('/auth/login', credentials);
-      return response.data;
+      const { data } = await api.post('/auth/login', credentials);
+      return {
+        success: true,
+        message: data.message || 'Login successful',
+        token: data.token,
+        user: {
+          id: 1, // simple-backend does not return ID; use placeholder for client state
+          email: data.email,
+          username: data.username,
+          phone: '',
+          role: data.role
+        }
+      };
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Login failed');
+      throw new Error(error.response?.data?.error || error.response?.data?.message || 'Login failed');
     }
   },
 
   // Register user
   register: async (userData: RegisterRequest): Promise<AuthResponse> => {
     try {
-      const response = await api.post('/auth/register', userData);
-      return response.data;
+      // Transform data to match simple-backend expectations
+      const backendData = {
+        username: userData.email, // use email as username for simplicity
+        email: userData.email,
+        password: userData.password,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        phoneNumber: userData.phone, // Backend expects 'phoneNumber'
+        role: userData.role || 'CUSTOMER'
+      };
+      const { data } = await api.post('/auth/register', backendData);
+      return {
+        success: true,
+        message: data.message || 'Registration successful',
+        token: data.token,
+        user: {
+          id: 1, // simple-backend does not return ID; use placeholder for client state
+          email: data.email,
+          username: data.username,
+          phone: userData.phone,
+          role: data.role
+        }
+      };
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Registration failed');
+      throw new Error(error.response?.data?.error || error.response?.data?.message || 'Registration failed');
     }
   },
 

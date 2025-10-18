@@ -231,7 +231,7 @@ const OrderManagement: React.FC = () => {
     }
   };
 
-  if (user?.role !== 'RESTAURANT') {
+if (user?.role !== 'RESTAURANT_OWNER') {
     return (
       <Container className="py-5">
         <Alert variant="warning">

@@ -4,14 +4,14 @@ import { Eye, EyeOff, User, Mail, Phone, Lock } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
-interface RegisterFormData {
+  interface RegisterFormData {
   firstName: string;
   lastName: string;
   email: string;
   phone: string;
   password: string;
   confirmPassword: string;
-  role: 'CUSTOMER' | 'RESTAURANT';
+  role: 'CUSTOMER' | 'RESTAURANT_OWNER';
 }
 
 const RegisterPage: React.FC = () => {
@@ -87,7 +87,13 @@ const RegisterPage: React.FC = () => {
         password: formData.password,
         role: formData.role
       });
-      navigate('/dashboard');
+      
+      // Navigate based on user role
+      if (formData.role === 'RESTAURANT_OWNER') {
+        navigate('/restaurant/dashboard');
+      } else {
+        navigate('/'); // Customer goes to home page
+      }
     } catch (err: any) {
       setError(err.message || 'Registration failed. Please try again.');
     } finally {
@@ -219,7 +225,7 @@ const RegisterPage: React.FC = () => {
                     disabled={isLoading}
                   >
                     <option value="CUSTOMER">Customer - Order food</option>
-                    <option value="RESTAURANT">Restaurant - Manage restaurant</option>
+                    <option value="RESTAURANT_OWNER">Restaurant Owner - Manage restaurant</option>
                   </Form.Select>
                 </Form.Group>
 

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080/api';
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || '/api';
 
 // Create axios instance
 const api = axios.create({
@@ -28,7 +28,7 @@ export interface User {
   firstName?: string;
   lastName?: string;
   dateOfBirth?: string;
-  role: 'CUSTOMER' | 'RESTAURANT' | 'ADMIN';
+  role: 'CUSTOMER' | 'RESTAURANT_OWNER' | 'ADMIN';
   profileImage?: string;
   isVerified: boolean;
   createdAt: string;

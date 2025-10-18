@@ -420,10 +420,10 @@ const UserProfilePage: React.FC = () => {
                     <Form.Label>Date of Birth</Form.Label>
                     <Form.Control
                       type="date"
-                      value={profile.dateOfBirth?.toISOString().split('T')[0]}
+                      value={(profile.dateOfBirth && !isNaN(profile.dateOfBirth.getTime())) ? profile.dateOfBirth.toISOString().split('T')[0] : ''}
                       onChange={(e) => setProfile({ 
                         ...profile, 
-                        dateOfBirth: new Date(e.target.value) 
+                        dateOfBirth: e.target.value ? new Date(e.target.value) : undefined 
                       })}
                       disabled={!editingProfile}
                     />

@@ -99,11 +99,11 @@ const LoginPage: React.FC = () => {
               <hr className="my-4" />
 
               <div className="text-center">
-                <p className="mb-2">Demo Accounts:</p>
+                <p className="mb-2">Demo Accounts (local dev only):</p>
                 <div className="small text-muted">
-                  <div>Customer: customer@demo.com / password</div>
-                  <div>Restaurant: restaurant@demo.com / password</div>
-                  <div>Admin: admin@demo.com / password</div>
+                  <div>Admin: admin / Admin@123</div>
+                  <div>Restaurant owner: owner1@example.com / password1</div>
+                  <div>Restaurant owner: owner2@example.com / password2</div>
                 </div>
               </div>
 
