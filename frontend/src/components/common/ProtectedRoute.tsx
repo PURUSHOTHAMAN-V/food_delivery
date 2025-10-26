@@ -22,18 +22,29 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, roles = [] })
     );
   }
 
-  // Redirect to login if not authenticated
-  if (!isAuthenticated || !user) {
+  // Only redirect to login if we're sure the user is not authenticated (not loading anymore)
+  if (!isLoading && (!isAuthenticated || !user)) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // Check if user has required role
-  if (roles.length > 0 && !roles.includes(user.role)) {
+  // Check if user has required role (only if user is loaded)
+  if (!isLoading && user && roles.length > 0 && !roles.includes(user.role)) {
     return (
       <div className="container mt-5">
         <div className="alert alert-danger text-center">
           <h4>Access Denied</h4>
           <p>You don't have permission to access this page.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show loading until we have a definitive auth state
+  if (isLoading || (!isAuthenticated && !user)) {
+    return (
+      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '50vh' }}>
+        <div className="spinner-border text-primary" role="status">
+          <span className="visually-hidden">Loading...</span>
         </div>
       </div>
     );

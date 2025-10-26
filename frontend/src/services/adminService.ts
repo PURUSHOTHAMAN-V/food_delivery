@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8080/api';
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8082/api';
 
 // Create axios instance
 const api = axios.create({
@@ -62,15 +62,34 @@ export interface RestaurantForAdmin {
 export interface UserForAdmin {
   id: number;
   username: string;
+  name: string;
   email: string;
   phone?: string;
+  address?: string;
   role: 'CUSTOMER' | 'RESTAURANT' | 'ADMIN';
-  status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+  status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | 'PENDING';
   isVerified: boolean;
   totalOrders?: number;
   totalSpent?: number;
+  averageRating?: number;
   createdAt: string;
   lastLoginAt?: string;
+  restaurantInfo?: {
+    id: number;
+    name: string;
+    address: string;
+    cuisineTypes?: string[];
+    rating?: number;
+    totalOrders: number;
+    totalRevenue: number;
+  };
+  recentOrders?: Array<{
+    id: string;
+    restaurantName: string;
+    totalAmount: number;
+    status: string;
+    createdAt: string;
+  }>;
 }
 
 export interface AdminFilters {

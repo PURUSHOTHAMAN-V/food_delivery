@@ -1,21 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Button, Badge, Alert, Table, Modal, Form, InputGroup } from 'react-bootstrap';
-import { 
-  Plus, 
-  Edit, 
-  Trash2, 
-  Search, 
+import {
+  Plus,
+  Edit,
+  Trash2,
+  Search,
   IndianRupee,
   Clock,
   Filter,
   ArrowLeft,
-  Store,
-  DollarSign
+  Store
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { formatPrice } from '../../utils/currencyUtils';
-import { indianRestaurants, indianMenuItems } from '../../data/indianFoodData';
+import { restaurantService, MenuItemResponse } from '../../services/restaurantService';
 
 interface MenuItem {
   id: number;
@@ -52,6 +51,7 @@ const MenuManagement: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [restaurantId, setRestaurantId] = useState<number | null>(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -77,76 +77,44 @@ const MenuManagement: React.FC = () => {
   const loadMenuData = async () => {
     try {
       setLoading(true);
-      // TODO: Replace with actual API call
-      const mockMenuItems: MenuItem[] = [
-        {
-          id: 1,
-          name: "Butter Chicken",
-          description: "Creamy tomato-based curry with tender chicken pieces",
-          price: 16.99,
-          category: "Main Course",
-          image: "/api/placeholder/300/200",
-          isAvailable: true,
-          isVegetarian: false,
-          isVegan: false,
-          isGlutenFree: false,
-          spiceLevel: "Medium",
-          preparationTime: 25,
-          calories: 480,
-          ingredients: ["Chicken", "Tomatoes", "Cream", "Butter", "Spices"]
-        },
-        {
-          id: 2,
-          name: "Vegetable Biryani",
-          description: "Fragrant basmati rice with mixed vegetables and aromatic spices",
-          price: 14.99,
-          category: "Main Course",
-          image: "/api/placeholder/300/200",
-          isAvailable: true,
-          isVegetarian: true,
-          isVegan: false,
-          isGlutenFree: true,
-          spiceLevel: "Mild",
-          preparationTime: 30,
-          calories: 420,
-          ingredients: ["Basmati Rice", "Mixed Vegetables", "Yogurt", "Spices"]
-        },
-        {
-          id: 3,
-          name: "Samosas",
-          description: "Crispy pastries filled with spiced potatoes and peas",
-          price: 6.99,
-          category: "Appetizer",
-          image: "/api/placeholder/300/200",
-          isAvailable: true,
-          isVegetarian: true,
-          isVegan: true,
-          isGlutenFree: false,
-          spiceLevel: "Mild",
-          preparationTime: 15,
-          calories: 180
-        },
-        {
-          id: 4,
-          name: "Gulab Jamun",
-          description: "Sweet milk dumplings in sugar syrup",
-          price: 5.99,
-          category: "Dessert",
-          image: "/api/placeholder/300/200",
-          isAvailable: false,
-          isVegetarian: true,
-          isVegan: false,
-          isGlutenFree: false,
-          spiceLevel: "None",
-          preparationTime: 10,
-          calories: 250
-        }
-      ];
 
-      setMenuItems(mockMenuItems);
+      // First get the owner's restaurants
+      const myRestaurants = await restaurantService.getMyRestaurants();
+
+      if (myRestaurants.length === 0) {
+        setLoading(false);
+        return;
+      }
+
+      // Use the first restaurant (or implement restaurant selection if multiple)
+      const restaurant = myRestaurants[0];
+      setRestaurantId(restaurant.id);
+
+      // Fetch menu items for this restaurant
+      const menuItemsResponse = await restaurantService.getRestaurantMenu(restaurant.id);
+
+      // Convert backend response to frontend format
+      const convertedMenuItems: MenuItem[] = menuItemsResponse.map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        description: item.description,
+        price: item.price,
+        category: item.category,
+        image: item.imageUrl || '/api/placeholder/300/200',
+        isAvailable: item.isAvailable ?? true,
+        isVegetarian: item.isVegetarian ?? false,
+        isVegan: item.isVegan ?? false,
+        isGlutenFree: item.isGlutenFree ?? false,
+        spiceLevel: item.isSpicy ? 'Hot' : 'None', // Map boolean to spice level
+        preparationTime: item.preparationTime,
+        calories: item.calories,
+        ingredients: [] // TODO: Add ingredients to backend if needed
+      }));
+
+      setMenuItems(convertedMenuItems);
 
       // Group items by category
-      const groupedCategories = mockMenuItems.reduce((acc, item) => {
+      const groupedCategories = convertedMenuItems.reduce((acc, item) => {
         const existingCategory = acc.find(cat => cat.name === item.category);
         if (existingCategory) {
           existingCategory.items.push(item);
@@ -164,6 +132,7 @@ const MenuManagement: React.FC = () => {
       setCategories(groupedCategories);
     } catch (error) {
       console.error('Failed to load menu data:', error);
+      // TODO: Add proper error handling with toast notifications
     } finally {
       setLoading(false);
     }
@@ -209,68 +178,68 @@ const MenuManagement: React.FC = () => {
   };
 
   const handleDeleteItem = async (itemId: number) => {
+    if (!restaurantId) return;
+
     if (window.confirm('Are you sure you want to delete this menu item?')) {
       try {
-        // TODO: API call to delete item
-        setMenuItems(prev => prev.filter(item => item.id !== itemId));
-        // Refresh categories
+        await restaurantService.deleteMenuItem(restaurantId, itemId);
+        // Refresh menu data
         loadMenuData();
       } catch (error) {
         console.error('Failed to delete item:', error);
+        // TODO: Add error notification
       }
     }
   };
 
   const handleToggleAvailability = async (itemId: number) => {
+    if (!restaurantId) return;
+
     try {
-      setMenuItems(prev => prev.map(item => 
-        item.id === itemId ? { ...item, isAvailable: !item.isAvailable } : item
-      ));
-      // TODO: API call to update availability
+      await restaurantService.toggleMenuItemAvailability(restaurantId, itemId);
+      // Refresh menu data
+      loadMenuData();
     } catch (error) {
       console.error('Failed to toggle availability:', error);
+      // TODO: Add error notification
     }
   };
 
   const handleSaveItem = async () => {
+    if (!restaurantId) return;
+
     try {
-      const itemData: Partial<MenuItem> = {
+      const itemData: any = {
         name: formData.name,
         description: formData.description,
         price: parseFloat(formData.price),
         category: formData.category,
-        image: formData.image || '/api/placeholder/300/200',
-        isAvailable: formData.isAvailable,
+        imageUrl: formData.image || undefined,
         isVegetarian: formData.isVegetarian,
         isVegan: formData.isVegan,
         isGlutenFree: formData.isGlutenFree,
-        spiceLevel: formData.spiceLevel,
+        isSpicy: formData.spiceLevel !== 'None',
+        isAvailable: formData.isAvailable,
+        isBestseller: false, // TODO: Add bestseller field to form
         preparationTime: parseInt(formData.preparationTime),
-        calories: formData.calories ? parseInt(formData.calories) : undefined,
-        ingredients: formData.ingredients ? formData.ingredients.split(',').map(i => i.trim()) : undefined
+        calories: formData.calories ? parseInt(formData.calories) : undefined
       };
 
       if (selectedItem) {
         // Update existing item
-        setMenuItems(prev => prev.map(item => 
-          item.id === selectedItem.id ? { ...item, ...itemData } as MenuItem : item
-        ));
+        await restaurantService.updateMenuItem(restaurantId, selectedItem.id, itemData);
         setShowEditModal(false);
       } else {
         // Add new item
-        const itemDataWithId = {
-          ...itemData as MenuItem,
-          id: Math.max(...menuItems.map(i => i.id), 0) + 1
-        };
-        const newItem: MenuItem = itemDataWithId;
-        setMenuItems(prev => [...prev, newItem]);
+        await restaurantService.createMenuItem(restaurantId, itemData);
         setShowAddModal(false);
       }
-      
+
       setSelectedItem(null);
-      loadMenuData(); // Refresh categories
+      loadMenuData(); // Refresh menu data
     } catch (error) {
       console.error('Failed to save item:', error);
+      // TODO: Add error notification
     }
   };
 
@@ -281,12 +250,12 @@ const MenuManagement: React.FC = () => {
     return matchesSearch && matchesCategory;
   });
 
-  if (user?.role !== 'RESTAURANT') {
+  if (user?.role !== 'RESTAURANT_OWNER') {
     return (
       <Container className="py-5">
         <Alert variant="warning">
           <h5>Access Denied</h5>
-          <p>You need to be logged in as a restaurant owner to manage menu.</p>
+          <p>You need to be logged in as a restaurant owner to access this dashboard.</p>
           <Button variant="primary" onClick={() => navigate('/login')}>
             Login as Restaurant Owner
           </Button>
@@ -313,9 +282,9 @@ const MenuManagement: React.FC = () => {
           <Col>
             <div className="d-flex justify-content-between align-items-center">
               <div className="d-flex align-items-center">
-                <Button 
-                  variant="outline-secondary" 
-                  size="sm" 
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
                   className="me-3"
                   onClick={() => navigate('/restaurant/dashboard')}
                 >
@@ -350,8 +319,8 @@ const MenuManagement: React.FC = () => {
             </InputGroup>
           </Col>
           <Col md={4}>
-            <Form.Select 
-              value={selectedCategory} 
+            <Form.Select
+              value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
             >
               <option value="all">All Categories</option>
@@ -392,8 +361,8 @@ const MenuManagement: React.FC = () => {
                       <tr key={item.id}>
                         <td>
                           <div className="d-flex align-items-center">
-                            <img 
-                              src={item.image} 
+                            <img
+                              src={item.image}
                               alt={item.name}
                               className="rounded me-3"
                               style={{ width: '60px', height: '60px', objectFit: 'cover' }}
@@ -415,11 +384,11 @@ const MenuManagement: React.FC = () => {
                           <Badge bg="secondary">{item.category}</Badge>
                         </td>
                         <td className="fw-bold">
-                          <DollarSign size={16} className="me-1" />
+                          <IndianRupee size={16} className="me-1" />
                           {item.price.toFixed(2)}
                         </td>
                         <td>
-                          <Badge 
+                          <Badge
                             bg={item.isAvailable ? 'success' : 'secondary'}
                             style={{ cursor: 'pointer' }}
                             onClick={() => handleToggleAvailability(item.id)}
@@ -446,15 +415,15 @@ const MenuManagement: React.FC = () => {
                         </td>
                         <td>
                           <div className="d-flex gap-1">
-                            <Button 
-                              variant="outline-primary" 
+                            <Button
+                              variant="outline-primary"
                               size="sm"
                               onClick={() => handleEditItem(item)}
                             >
                               <Edit size={14} />
                             </Button>
-                            <Button 
-                              variant="outline-danger" 
+                            <Button
+                              variant="outline-danger"
                               size="sm"
                               onClick={() => handleDeleteItem(item.id)}
                             >
@@ -564,7 +533,7 @@ const MenuManagement: React.FC = () => {
             <Row>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Price ($)</Form.Label>
+                  <Form.Label>Price (₹)</Form.Label>
                   <Form.Control
                     type="number"
                     step="0.01"
@@ -730,7 +699,7 @@ const MenuManagement: React.FC = () => {
             <Row>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Price ($)</Form.Label>
+                  <Form.Label>Price (₹)</Form.Label>
                   <Form.Control
                     type="number"
                     step="0.01"

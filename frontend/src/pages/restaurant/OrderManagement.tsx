@@ -11,7 +11,7 @@ import {
   MapPin,
   Phone,
   Package,
-  DollarSign,
+  IndianRupee,
   Calendar,
   RefreshCw,
   Truck
@@ -231,7 +231,7 @@ const OrderManagement: React.FC = () => {
     }
   };
 
-  if (user?.role !== 'RESTAURANT') {
+if (user?.role !== 'RESTAURANT_OWNER') {
     return (
       <Container className="py-5">
         <Alert variant="warning">
@@ -362,7 +362,7 @@ const OrderManagement: React.FC = () => {
                           </div>
                         </td>
                         <td className="fw-bold">
-                          <DollarSign size={14} className="me-1" />
+                          <IndianRupee size={14} className="me-1" />
                           {order.totalAmount.toFixed(2)}
                         </td>
                         <td>
@@ -494,7 +494,7 @@ const OrderManagement: React.FC = () => {
             <Card className="border-0 shadow-sm">
               <Card.Body className="text-center">
                 <h4 className="text-info">
-                  ${orders.filter(o => o.status === 'DELIVERED').reduce((sum, order) => sum + order.totalAmount, 0).toFixed(2)}
+                  ₹{orders.filter(o => o.status === 'DELIVERED').reduce((sum, order) => sum + order.totalAmount, 0).toFixed(2)}
                 </h4>
                 <p className="text-muted mb-0">Revenue Today</p>
               </Card.Body>
@@ -573,13 +573,13 @@ const OrderManagement: React.FC = () => {
                             )}
                           </td>
                           <td>{item.quantity}</td>
-                          <td>${item.price.toFixed(2)}</td>
-                          <td className="fw-bold">${(item.price * item.quantity).toFixed(2)}</td>
+                          <td>₹{item.price.toFixed(2)}</td>
+                          <td className="fw-bold">₹{(item.price * item.quantity).toFixed(2)}</td>
                         </tr>
                       ))}
                       <tr className="table-light">
                         <td colSpan={3} className="fw-bold">Total</td>
-                        <td className="fw-bold">${selectedOrder.totalAmount.toFixed(2)}</td>
+                        <td className="fw-bold">₹{selectedOrder.totalAmount.toFixed(2)}</td>
                       </tr>
                     </tbody>
                   </Table>

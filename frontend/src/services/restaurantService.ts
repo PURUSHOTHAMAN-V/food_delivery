@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8081/api';
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || '/api';
 
 // Create axios instance
 const api = axios.create({
@@ -70,6 +70,113 @@ export interface RestaurantFilters {
   longitude?: number;
 }
 
+export interface RestaurantRequest {
+  name: string;
+  description: string;
+  address: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  email: string;
+  phoneNumber: string;
+  deliveryFee: number;
+  minOrderAmount: number;
+  estimatedDeliveryTime: number;
+  openingTime: string;
+  closingTime: string;
+  imageUrl?: string;
+  coverImageUrl?: string;
+  latitude?: number;
+  longitude?: number;
+  isOpen: boolean;
+  isFeatured: boolean;
+  isActive: boolean;
+  cuisineIds: number[];
+}
+
+export interface MenuItemRequest {
+  name: string;
+  description: string;
+  price: number;
+  category: string;
+  imageUrl?: string;
+  isVegetarian: boolean;
+  isVegan: boolean;
+  isGlutenFree: boolean;
+  isSpicy: boolean;
+  isAvailable: boolean;
+  isBestseller: boolean;
+  preparationTime: number;
+  calories?: number;
+}
+
+export interface RestaurantResponse {
+  id: number;
+  name: string;
+  description: string;
+  address: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  email: string;
+  phoneNumber: string;
+  deliveryFee: number;
+  minOrderAmount: number;
+  estimatedDeliveryTime: number;
+  openingTime: string;
+  closingTime: string;
+  imageUrl?: string;
+  coverImageUrl?: string;
+  latitude?: number;
+  longitude?: number;
+  rating: number;
+  totalRatings: number;
+  isOpen: boolean;
+  isFeatured: boolean;
+  isActive: boolean;
+  owner: {
+    id: number;
+    username: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+  cuisines: {
+    id: number;
+    name: string;
+    description: string;
+    imageUrl?: string;
+  }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MenuItemResponse {
+  id: number;
+  name: string;
+  description: string;
+  price: number;
+  category: string;
+  imageUrl?: string;
+  isVegetarian: boolean;
+  isVegan: boolean;
+  isGlutenFree: boolean;
+  isSpicy: boolean;
+  isAvailable: boolean;
+  isBestseller: boolean;
+  preparationTime: number;
+  calories?: number;
+  rating: number;
+  totalRatings: number;
+  orderCount: number;
+  restaurant: {
+    id: number;
+    name: string;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const restaurantService = {
   // Get all restaurants with optional filters
   getRestaurants: async (filters?: RestaurantFilters) => {
@@ -95,7 +202,7 @@ export const restaurantService = {
   getRestaurantMenu: async (restaurantId: number): Promise<MenuItem[]> => {
     try {
       const response = await api.get(`/restaurants/${restaurantId}/menu`);
-      return response.data;
+      return response.data.content || response.data; // Handle paginated response
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to fetch menu');
     }
@@ -172,6 +279,108 @@ export const restaurantService = {
       return response.data;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to fetch cuisines');
+    }
+  },
+
+  // Restaurant Owner Methods
+
+  // Create restaurant
+  createRestaurant: async (request: RestaurantRequest): Promise<RestaurantResponse> => {
+    try {
+      const response = await api.post('/restaurants', request);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to create restaurant');
+    }
+  },
+
+  // Update restaurant
+  updateRestaurant: async (id: number, request: RestaurantRequest): Promise<RestaurantResponse> => {
+    try {
+      const response = await api.put(`/restaurants/${id}`, request);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to update restaurant');
+    }
+  },
+
+  // Get my restaurants (restaurant owner only)
+  getMyRestaurants: async (): Promise<RestaurantResponse[]> => {
+    try {
+      const response = await api.get('/restaurants/my-restaurants');
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to fetch your restaurants');
+    }
+  },
+
+  // Delete restaurant
+  deleteRestaurant: async (id: number): Promise<void> => {
+    try {
+      await api.delete(`/restaurants/${id}`);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to delete restaurant');
+    }
+  },
+
+  // Toggle restaurant status (open/closed)
+  toggleRestaurantStatus: async (id: number): Promise<RestaurantResponse> => {
+    try {
+      const response = await api.patch(`/restaurants/${id}/toggle-status`);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to toggle restaurant status');
+    }
+  },
+
+  // Menu Item Management Methods
+
+  // Create menu item
+  createMenuItem: async (restaurantId: number, request: MenuItemRequest): Promise<MenuItemResponse> => {
+    try {
+      const response = await api.post(`/restaurants/${restaurantId}/menu`, request);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to create menu item');
+    }
+  },
+
+  // Update menu item
+  updateMenuItem: async (restaurantId: number, menuItemId: number, request: MenuItemRequest): Promise<MenuItemResponse> => {
+    try {
+      const response = await api.put(`/restaurants/${restaurantId}/menu/${menuItemId}`, request);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to update menu item');
+    }
+  },
+
+  // Delete menu item
+  deleteMenuItem: async (restaurantId: number, menuItemId: number): Promise<void> => {
+    try {
+      await api.delete(`/restaurants/${restaurantId}/menu/${menuItemId}`);
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to delete menu item');
+    }
+  },
+
+  // Toggle menu item availability
+  toggleMenuItemAvailability: async (restaurantId: number, menuItemId: number): Promise<MenuItemResponse> => {
+    try {
+      const response = await api.patch(`/restaurants/${restaurantId}/menu/${menuItemId}/toggle-availability`);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to toggle menu item availability');
+    }
+  },
+
+  // Get menu item categories for a restaurant
+  getMenuCategories: async (restaurantId: number): Promise<string[]> => {
+    try {
+      const response = await api.get(`/restaurants/${restaurantId}/menu/categories`);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.error || 'Failed to fetch menu categories');
     }
   },
 };

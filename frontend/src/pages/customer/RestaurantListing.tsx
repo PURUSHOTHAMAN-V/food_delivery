@@ -34,17 +34,39 @@ const RestaurantListing: React.FC = () => {
     const fetchRestaurants = async () => {
       setLoading(true);
       try {
-        const apiRestaurants = await restaurantService.getRestaurants();
-        // Transform API data to local interface format
-        const transformedRestaurants: Restaurant[] = apiRestaurants.map((restaurant: ApiRestaurant) => ({
-          ...restaurant,
-          cuisine: restaurant.cuisine.join(', '), // Join array to string
-          distance: `${restaurant.distance} km`, // Add unit
-          deliveryFee: 2.99, // Default delivery fee
-          isOpen: true, // Default to open
-          tags: ['Popular'], // Default tags
-          promoted: restaurant.rating > 4.5 // Mark high-rated as promoted
-        }));
+        const apiResponse = await restaurantService.getRestaurants();
+        const list: any[] = Array.isArray(apiResponse)
+          ? apiResponse
+          : (apiResponse && Array.isArray(apiResponse.content) ? apiResponse.content : []);
+        // Transform API/Page data to local interface format
+        const transformedRestaurants: Restaurant[] = list.map((restaurant: any) => {
+          const cuisineArray = Array.isArray(restaurant.cuisine)
+            ? restaurant.cuisine
+            : Array.isArray(restaurant.cuisineNames)
+              ? restaurant.cuisineNames
+              : (typeof restaurant.cuisine === 'string' ? [restaurant.cuisine] : []);
+          const ratingNum = typeof restaurant.rating === 'number' ? restaurant.rating : Number(restaurant.rating) || 0;
+          const deliveryFeeNum = typeof restaurant.deliveryFee === 'number'
+            ? restaurant.deliveryFee
+            : Number(restaurant.deliveryFee) || 0;
+          const deliveryTimeStr = typeof restaurant.deliveryTime === 'string'
+            ? restaurant.deliveryTime
+            : (restaurant.estimatedDeliveryTime ? `${restaurant.estimatedDeliveryTime} min` : '30-45 min');
+          return {
+            ...(restaurant as ApiRestaurant),
+            id: restaurant.id,
+            name: restaurant.name,
+            image: restaurant.image || restaurant.imageUrl,
+            rating: ratingNum,
+            cuisine: cuisineArray.join(', '),
+            distance: restaurant.distance ? `${restaurant.distance} km` : '0 km',
+            deliveryFee: deliveryFeeNum,
+            deliveryTime: deliveryTimeStr,
+            isOpen: typeof restaurant.isOpen === 'boolean' ? restaurant.isOpen : true,
+            tags: restaurant.isFeatured ? ['Featured'] : ['Popular'],
+            promoted: ratingNum > 4.5
+          } as Restaurant;
+        });
         setRestaurants(transformedRestaurants);
         setFilteredRestaurants(transformedRestaurants);
       } catch (error) {

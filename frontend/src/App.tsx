@@ -46,7 +46,10 @@ function App() {
   return (
     <AuthProvider>
       <CartProvider>
-        <Router>
+        <Router future={{
+          v7_startTransition: true,
+          v7_relativeSplatPath: true
+        }}>
           <div className="App">
             <Navigation />
             
@@ -69,11 +72,11 @@ function App() {
 
 
                 {/* Restaurant Routes */}
-                <Route path="/restaurant/dashboard" element={<ProtectedRoute roles={['RESTAURANT']}><RestaurantDashboard /></ProtectedRoute>} />
-                <Route path="/restaurant/menu" element={<ProtectedRoute roles={['RESTAURANT']}><MenuManagement /></ProtectedRoute>} />
-                <Route path="/restaurant/orders" element={<ProtectedRoute roles={['RESTAURANT']}><OrderManagement /></ProtectedRoute>} />
-                <Route path="/restaurant/profile" element={<ProtectedRoute roles={['RESTAURANT']}><RestaurantProfile /></ProtectedRoute>} />
-                <Route path="/restaurant/analytics" element={<ProtectedRoute roles={['RESTAURANT']}><RestaurantAnalytics /></ProtectedRoute>} />
+<Route path="/restaurant/dashboard" element={<ProtectedRoute roles={['RESTAURANT_OWNER']}><RestaurantDashboard /></ProtectedRoute>} />
+<Route path="/restaurant/menu" element={<ProtectedRoute roles={['RESTAURANT_OWNER']}><MenuManagement /></ProtectedRoute>} />
+<Route path="/restaurant/orders" element={<ProtectedRoute roles={['RESTAURANT_OWNER']}><OrderManagement /></ProtectedRoute>} />
+<Route path="/restaurant/profile" element={<ProtectedRoute roles={['RESTAURANT_OWNER']}><RestaurantProfile /></ProtectedRoute>} />
+<Route path="/restaurant/analytics" element={<ProtectedRoute roles={['RESTAURANT_OWNER']}><RestaurantAnalytics /></ProtectedRoute>} />
                 {/* Admin Routes */}
                 <Route path="/admin" element={<ProtectedRoute roles={['ADMIN']}><AdminDashboard /></ProtectedRoute>} />
                 <Route path="/admin/users" element={<ProtectedRoute roles={['ADMIN']}><UserManagement /></ProtectedRoute>} />

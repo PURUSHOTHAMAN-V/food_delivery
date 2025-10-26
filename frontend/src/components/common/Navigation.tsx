@@ -43,7 +43,7 @@ const Navigation: React.FC = () => {
             </Nav.Link>
 
             {/* Restaurant Owner Links */}
-            {user?.role === 'RESTAURANT' && (
+{user?.role === 'RESTAURANT_OWNER' && (
               <>
                 <Nav.Link as={Link} to="/restaurant/dashboard" onClick={closeNavbar}>
                   <BarChart3 size={18} className="me-1" />
