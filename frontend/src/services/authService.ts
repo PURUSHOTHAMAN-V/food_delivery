@@ -32,12 +32,30 @@ api.interceptors.request.use(
 // Response interceptor to handle common errors
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      // Unauthorized - clear token and redirect to login
-      localStorage.removeItem('token');
-      window.location.href = '/login';
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+
+      try {
+        // Try to refresh the token
+        const refreshResponse = await authService.refreshToken();
+        if (refreshResponse.token) {
+          localStorage.setItem('token', refreshResponse.token);
+          // Retry the original request with new token
+          originalRequest.headers.Authorization = `Bearer ${refreshResponse.token}`;
+          return api(originalRequest);
+        }
+      } catch (refreshError) {
+        // Refresh failed, clear token and demo user
+        localStorage.removeItem('token');
+        localStorage.removeItem('demoUser');
+        // Reject the error without redirecting - let the app handle auth state
+        return Promise.reject(refreshError);
+      }
     }
+
     return Promise.reject(error);
   }
 );

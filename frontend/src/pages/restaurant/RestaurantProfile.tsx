@@ -7,6 +7,7 @@ import {
   Mail,
   Clock,
   DollarSign,
+  IndianRupee,
   Save,
   X,
   Plus,
@@ -558,13 +559,13 @@ const RestaurantProfile = () => {
               <Card className="mb-4">
                 <Card.Header>
                   <h5 className="mb-0">
-                    <DollarSign size={20} className="me-2" />
+                    <IndianRupee size={20} className="me-2" />
                     Pricing & Delivery
                   </h5>
                 </Card.Header>
                 <Card.Body>
                   <Form.Group className="mb-3">
-                    <Form.Label>Delivery Fee ($)</Form.Label>
+                    <Form.Label>Delivery Fee (₹)</Form.Label>
                     <Form.Control
                       type="number"
                       name="deliveryFee"
@@ -572,12 +573,12 @@ const RestaurantProfile = () => {
                       onChange={handleInputChange}
                       min="0"
                       step="0.01"
-                      placeholder="2.99"
+                      placeholder="49.00"
                     />
                   </Form.Group>
 
                   <Form.Group className="mb-3">
-                    <Form.Label>Minimum Order Amount ($)</Form.Label>
+                    <Form.Label>Minimum Order Amount (₹)</Form.Label>
                     <Form.Control
                       type="number"
                       name="minOrderAmount"
@@ -585,7 +586,7 @@ const RestaurantProfile = () => {
                       onChange={handleInputChange}
                       min="0"
                       step="0.01"
-                      placeholder="15.00"
+                      placeholder="500.00"
                     />
                   </Form.Group>
 

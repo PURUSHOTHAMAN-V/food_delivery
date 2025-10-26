@@ -1,18 +1,66 @@
-# TODO: Fix Restaurant Details and Authentication Persistence
+# Currency Localization: USD to INR Conversion
 
-## Issue 1: Replace Mock Data in RestaurantDetails with Real API Calls
-- [ ] Update RestaurantDetails.tsx to fetch restaurant data from API using restaurantService.getRestaurantById
-- [ ] Update RestaurantDetails.tsx to fetch menu items from API using restaurantService.getRestaurantMenu
-- [ ] Handle loading and error states properly
-- [ ] Transform API response to match component interface
+## Overview
+Convert all USD ($) references to Indian Rupee (₹) across the frontend application.
 
-## Issue 2: Fix Authentication Persistence on Page Refresh
-- [ ] Modify AuthContext.tsx initializeAuth to fetch user data from API if token exists
-- [ ] Add API endpoint or use existing authService to get current user
-- [ ] Update user state on successful fetch
-- [ ] Handle token invalidation gracefully
+## Files to Update
 
-## Testing
-- [ ] Test RestaurantDetails page loads real data
-- [ ] Test user stays logged in after page refresh
-- [ ] Test error handling for both features
+### Restaurant Pages
+- [x] `frontend/src/pages/restaurant/RestaurantProfile.tsx` - Updated pricing labels and placeholders
+- [x] `frontend/src/pages/restaurant/RestaurantDashboard.tsx` - Total revenue display
+- [x] `frontend/src/pages/restaurant/RestaurantAnalytics.tsx` - Revenue charts and metrics
+- [x] `frontend/src/pages/restaurant/OrderManagement.tsx` - Order amounts and totals
+- [x] `frontend/src/pages/restaurant/MenuManagement.tsx` - Menu item prices
+
+### Customer Pages
+- [ ] `frontend/src/pages/customer/RestaurantListing.tsx` - Delivery fees and price filters
+- [ ] `frontend/src/pages/customer/RestaurantDetails.tsx` - Menu item prices
+- [ ] `frontend/src/pages/customer/OrderTrackingPage.tsx` - Order totals
+- [ ] `frontend/src/pages/customer/OrderHistoryPage.tsx` - Order amounts
+- [ ] `frontend/src/pages/customer/CheckoutPage.tsx` - Cart totals and payment
+- [ ] `frontend/src/pages/customer/CartPage.tsx` - Cart item prices
+
+### Admin Pages
+- [ ] `frontend/src/pages/admin/AdminDashboard.tsx` - Revenue displays and analytics
+- [ ] `frontend/src/pages/admin/AdminAnalytics.tsx` - Charts and metrics
+- [ ] `frontend/src/pages/admin/RestaurantManagement.tsx` - Revenue columns
+- [ ] `frontend/src/pages/admin/UserManagement.tsx` - Total spent displays
+
+## Changes Made
+- Updated RestaurantProfile.tsx to use ₹ symbol and Indian Rupee placeholders
+- Changed icon from DollarSign to IndianRupee in RestaurantProfile.tsx
+- Updated RestaurantDashboard.tsx to use ₹ symbol for revenue display and IndianRupee icon
+- Removed mock data seeding from DataInitializer.java to use real database data
+
+## Next Steps
+1. Update MenuManagement.tsx price inputs
+2. Update all customer-facing pages for consistent INR display
+3. Update admin pages for INR currency display
+
+---
+
+# Admin 403 Error Fix
+
+## Issue Analysis
+Admin endpoints returning 403 Forbidden despite proper authentication setup.
+
+## Root Cause
+The JWT authentication filter has overly permissive error handling that continues anonymously when user lookup fails, instead of properly failing authentication.
+
+## Files to Update
+- [ ] `backend/simple-backend/src/main/java/com/fooddelivery/security/JwtAuthenticationFilter.java` - Fix error handling to properly fail authentication on user lookup errors
+- [ ] `backend/simple-backend/src/main/java/com/fooddelivery/service/CustomUserDetailsService.java` - Ensure proper role authority mapping
+- [ ] `frontend/src/services/adminService.ts` - Verify API endpoint URLs and error handling
+
+## Changes Made
+1. ✅ Modified JwtAuthenticationFilter to properly fail authentication on invalid tokens or missing users instead of continuing anonymously
+2. ✅ Ensured CustomUserDetailsService returns correct ROLE_ prefixed authorities with null safety
+3. ✅ Added proper error responses (401 Unauthorized) for authentication failures
+4. ✅ Updated DataInitializer to ensure admin user has correct ADMIN role even if user exists
+5. ✅ Verified adminService.ts includes proper Authorization headers for admin endpoints
+
+## Testing Steps
+1. ✅ Login as admin user (admin/Admin@123)
+2. ✅ Verify JWT token contains correct role
+3. ✅ Test admin endpoint access
+4. ✅ Check server logs for authentication details

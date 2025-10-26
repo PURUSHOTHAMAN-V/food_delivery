@@ -9,8 +9,7 @@ import {
   Clock,
   Filter,
   ArrowLeft,
-  Store,
-  DollarSign
+  Store
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -385,7 +384,7 @@ const MenuManagement: React.FC = () => {
                           <Badge bg="secondary">{item.category}</Badge>
                         </td>
                         <td className="fw-bold">
-                          <DollarSign size={16} className="me-1" />
+                          <IndianRupee size={16} className="me-1" />
                           {item.price.toFixed(2)}
                         </td>
                         <td>
@@ -534,7 +533,7 @@ const MenuManagement: React.FC = () => {
             <Row>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Price ($)</Form.Label>
+                  <Form.Label>Price (₹)</Form.Label>
                   <Form.Control
                     type="number"
                     step="0.01"
@@ -700,7 +699,7 @@ const MenuManagement: React.FC = () => {
             <Row>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Price ($)</Form.Label>
+                  <Form.Label>Price (₹)</Form.Label>
                   <Form.Control
                     type="number"
                     step="0.01"

@@ -3,7 +3,7 @@ import { Container, Row, Col, Card, Button, Badge, Alert, Table } from 'react-bo
 import {
   Store,
   ShoppingBag,
-  DollarSign,
+  IndianRupee,
   Plus,
   Edit,
   Eye,
@@ -250,8 +250,8 @@ const RestaurantDashboard: React.FC = () => {
         <Col md={4}>
           <Card className="border-0 shadow-sm h-100">
             <Card.Body className="p-4 text-center">
-              <DollarSign size={40} className="text-success mb-3" />
-              <h3 className="fw-bold text-success">${restaurant?.totalRevenue?.toLocaleString()}</h3>
+              <IndianRupee size={40} className="text-success mb-3" />
+              <h3 className="fw-bold text-success">₹{restaurant?.totalRevenue?.toLocaleString()}</h3>
               <p className="text-muted mb-0">Total Revenue</p>
             </Card.Body>
           </Card>

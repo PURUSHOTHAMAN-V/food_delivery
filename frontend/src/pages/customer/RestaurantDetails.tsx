@@ -41,86 +41,6 @@ interface MenuItem {
   spiceLevel: string;
 }
 
-// Mock data
-const mockRestaurant: Restaurant = {
-  id: 1,
-  name: "Spice Garden Indian Restaurant",
-  cuisine: "Indian, North Indian",
-  rating: 4.5,
-  reviewCount: 324,
-  deliveryTime: "30-45 min",
-  deliveryFee: 2.99,
-  minimumOrder: 15.00,
-  image: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800&h=400&fit=crop",
-  coverImage: "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=1200&h=300&fit=crop",
-  isOpen: true,
-  distance: "1.2 km",
-  address: "123 Food Street, Downtown, City 12345",
-  phone: "+1 (555) 123-4567",
-  description: "Authentic Indian cuisine with traditional recipes passed down through generations. We use the finest spices and freshest ingredients to bring you the true taste of India.",
-  tags: ["Vegetarian Friendly", "Popular", "Authentic", "Family Restaurant"],
-  openingHours: "11:00 AM - 10:00 PM"
-};
-
-const mockMenuItems: MenuItem[] = [
-  {
-    id: 1,
-    name: "Butter Chicken",
-    description: "Creamy tomato-based curry with tender chicken pieces, served with basmati rice",
-    price: 12.99,
-image: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=400&h=300&fit=crop",
-    isAvailable: true,
-    isVeg: false,
-    isBestseller: true,
-    rating: 4.6,
-    totalOrders: 120,
-    preparationTime: "15-20 min",
-    spiceLevel: "Medium"
-  },
-  {
-    id: 2,
-    name: "Biryani Special",
-    description: "Aromatic basmati rice with marinated chicken and traditional spices",
-    price: 14.99,
-image: "https://images.unsplash.com/photo-1563379091339-03246963d7d3?w=400&h=300&fit=crop",
-    isAvailable: true,
-    isVeg: false,
-    isBestseller: false,
-    rating: 4.8,
-    totalOrders: 200,
-    preparationTime: "25-30 min",
-    spiceLevel: "Mild"
-  },
-  {
-    id: 3,
-    name: "Paneer Tikka",
-    description: "Grilled cottage cheese with bell peppers and onions, served with mint chutney",
-    price: 10.99,
-image: "https://images.unsplash.com/photo-1543352634-8732c5f42c34?w=400&h=300&fit=crop",
-    isAvailable: true,
-    isVeg: true,
-    isBestseller: false,
-    rating: 4.4,
-    totalOrders: 85,
-    preparationTime: "12-15 min",
-    spiceLevel: "Medium"
-  },
-  {
-    id: 4,
-    name: "Naan Bread",
-    description: "Fresh baked Indian bread, perfect with curries",
-    price: 3.99,
-image: "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=400&h=300&fit=crop",
-    isAvailable: true,
-    isVeg: true,
-    isBestseller: false,
-    rating: 4.2,
-    totalOrders: 50,
-    preparationTime: "8-10 min",
-    spiceLevel: "None"
-  }
-];
-
 const RestaurantDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -189,9 +109,8 @@ const RestaurantDetails: React.FC = () => {
         setMenuItems(transformedMenuItems);
       } catch (error) {
         console.error('Failed to fetch restaurant data:', error);
-        // Fallback to mock data on error
-        setRestaurant(mockRestaurant);
-        setMenuItems(mockMenuItems);
+        // Show error message instead of fallback to mock data
+        setRestaurant(null);
       } finally {
         setLoading(false);
       }
@@ -320,7 +239,7 @@ const RestaurantDetails: React.FC = () => {
               </div>
               <div className="d-flex align-items-center text-muted">
                 <Truck size={20} className="me-1" />
-                <span>${restaurant.deliveryFee} delivery</span>
+                <span>₹{restaurant.deliveryFee} delivery</span>
               </div>
             </div>
           </Col>
@@ -343,7 +262,7 @@ const RestaurantDetails: React.FC = () => {
                 </div>
                 <div className="mb-3">
                   <strong>Minimum Order:</strong>
-                  <p className="text-muted mb-0">${restaurant.minimumOrder}</p>
+                  <p className="text-muted mb-0">₹{restaurant.minimumOrder}</p>
                 </div>
                 
                 {restaurant.isOpen ? (
@@ -408,7 +327,7 @@ const RestaurantDetails: React.FC = () => {
                                 </div>
                                 
                                 <div className="d-flex justify-content-between align-items-center">
-                                  <h5 className="mb-0 text-primary">${item.price}</h5>
+                                  <h5 className="mb-0 text-primary">₹{item.price}</h5>
                                   
                                   {item.isAvailable ? (
                                     <div className="d-flex align-items-center gap-2">
@@ -459,8 +378,8 @@ const RestaurantDetails: React.FC = () => {
                   </Col>
                   <Col md={6}>
                     <h6>Delivery Information</h6>
-                    <p><strong>Delivery Fee:</strong> ${restaurant.deliveryFee}</p>
-                    <p><strong>Minimum Order:</strong> ${restaurant.minimumOrder}</p>
+                    <p><strong>Delivery Fee:</strong> ₹{restaurant.deliveryFee}</p>
+                    <p><strong>Minimum Order:</strong> ₹{restaurant.minimumOrder}</p>
                     <p><strong>Delivery Time:</strong> {restaurant.deliveryTime}</p>
                     <p><strong>Distance:</strong> {restaurant.distance}</p>
                   </Col>
@@ -491,7 +410,7 @@ const RestaurantDetails: React.FC = () => {
               <p className="text-muted">{selectedItem.description}</p>
               
               <div className="d-flex justify-content-between align-items-center mb-3">
-                <span className="fw-bold fs-5">${selectedItem.price}</span>
+                <span className="fw-bold fs-5">₹{selectedItem.price}</span>
                 <div className="d-flex align-items-center gap-2">
                   <Button 
                     variant="outline-primary" 
@@ -523,7 +442,7 @@ const RestaurantDetails: React.FC = () => {
               </Form.Group>
               
               <div className="text-center">
-                <strong>Total: ${(selectedItem.price * quantity).toFixed(2)}</strong>
+                <strong>Total: ₹{(selectedItem.price * quantity).toFixed(2)}</strong>
               </div>
             </Modal.Body>
             <Modal.Footer>

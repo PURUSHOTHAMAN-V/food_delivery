@@ -57,6 +57,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   const initializeAuth = async () => {
+    let userSet = false;
+
     try {
       const token = localStorage.getItem('token');
       if (token) {
@@ -71,28 +73,33 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           isVerified: true
         };
         setUser(user);
-        // Update stored user data
+        // Update stored user data for persistence
         localStorage.setItem('demoUser', JSON.stringify(user));
-      } else {
-        // Check if there's a demo user in localStorage for persistence
-        const demoUser = localStorage.getItem('demoUser');
-        if (demoUser) {
-          try {
-            const userData = JSON.parse(demoUser);
-            setUser(userData);
-          } catch (error) {
-            console.error('Error parsing demo user:', error);
-            localStorage.removeItem('demoUser');
-          }
+        userSet = true;
+      }
+    } catch (error: any) {
+      console.error('Auth initialization error:', error);
+      // Clear invalid tokens on auth errors, but keep demoUser for offline mode
+      localStorage.removeItem('token');
+      // Don't remove demoUser here - let it fall back to demoUser if available
+    }
+
+    // If no user set from API, check demoUser for persistence
+    if (!userSet) {
+      const demoUser = localStorage.getItem('demoUser');
+      if (demoUser) {
+        try {
+          const userData = JSON.parse(demoUser);
+          setUser(userData);
+          userSet = true;
+        } catch (error) {
+          console.error('Error parsing demo user:', error);
+          localStorage.removeItem('demoUser');
         }
       }
-    } catch (error) {
-      console.error('Auth initialization error:', error);
-      localStorage.removeItem('token');
-      // Don't remove demo user on API errors
-    } finally {
-      setIsLoading(false);
     }
+
+    setIsLoading(false);
   };
 
   const login = async (email: string, password: string): Promise<void> => {
