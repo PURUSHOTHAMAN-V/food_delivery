@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import orderService from '../../services/orderService';
+import restaurantService, { Restaurant } from '../../services/restaurantService';
 
 interface OrderItem {
   id: number;
@@ -82,101 +84,69 @@ const OrderManagement: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || 'all');
   const [loading, setLoading] = useState(true);
+  const [restaurantId, setRestaurantId] = useState<number>(1);
 
   useEffect(() => {
-    loadOrders();
-  }, []);
+    resolveRestaurantAndLoad();
+  }, [user]);
 
-  const loadOrders = async () => {
+  const resolveRestaurantAndLoad = async () => {
+    try {
+      if (user?.id) {
+        const owned = await restaurantService.getRestaurants() as Restaurant[];
+        const ownerRestaurant = owned.find((r: Restaurant) => r.ownerId === user.id);
+        if (ownerRestaurant) {
+          setRestaurantId(ownerRestaurant.id);
+          await loadOrders(ownerRestaurant.id);
+          return;
+        }
+      }
+      await loadOrders(1);
+    } catch (error) {
+      console.error('Failed to resolve restaurant:', error);
+      await loadOrders(1);
+    }
+  };
+
+  const loadOrders = async (activeRestaurantId: number) => {
     try {
       setLoading(true);
-      // TODO: Replace with actual API call
-      const mockOrders: Order[] = [
-        {
-          id: 1001,
-          customerId: 1,
-          customerName: "John Doe",
-          customerPhone: "+1 (555) 123-4567",
-          customerEmail: "john@example.com",
-          deliveryAddress: "123 Main St, City, State 12345",
-          items: [
-            { id: 1, menuItemId: 1, name: "Butter Chicken", price: 16.99, quantity: 1 },
-            { id: 2, menuItemId: 3, name: "Samosas", price: 6.99, quantity: 2 }
-          ],
-          totalAmount: 30.97,
-          status: 'PENDING',
-          orderType: 'DELIVERY',
-          paymentStatus: 'PAID',
-          paymentMethod: 'CARD',
-          orderTime: new Date(Date.now() - 10 * 60000).toISOString(), // 10 minutes ago
-          estimatedDeliveryTime: new Date(Date.now() + 30 * 60000).toISOString(), // 30 minutes from now
-          specialInstructions: "Please ring doorbell twice"
-        },
-        {
-          id: 1002,
-          customerId: 2,
-          customerName: "Jane Smith",
-          customerPhone: "+1 (555) 987-6543",
-          customerEmail: "jane@example.com",
-          deliveryAddress: "456 Oak Ave, City, State 12345",
-          items: [
-            { id: 3, menuItemId: 2, name: "Vegetable Biryani", price: 14.99, quantity: 2 },
-            { id: 4, menuItemId: 4, name: "Gulab Jamun", price: 5.99, quantity: 1 }
-          ],
-          totalAmount: 35.97,
-          status: 'PREPARING',
-          orderType: 'DELIVERY',
-          paymentStatus: 'PAID',
-          paymentMethod: 'WALLET',
-          orderTime: new Date(Date.now() - 25 * 60000).toISOString(), // 25 minutes ago
-          estimatedDeliveryTime: new Date(Date.now() + 15 * 60000).toISOString(), // 15 minutes from now
-        },
-        {
-          id: 1003,
-          customerId: 3,
-          customerName: "Mike Johnson",
-          customerPhone: "+1 (555) 456-7890",
-          customerEmail: "mike@example.com",
-          deliveryAddress: "Restaurant Pickup",
-          items: [
-            { id: 5, menuItemId: 1, name: "Butter Chicken", price: 16.99, quantity: 2 },
-            { id: 6, menuItemId: 3, name: "Samosas", price: 6.99, quantity: 1, specialInstructions: "Extra spicy" }
-          ],
-          totalAmount: 40.97,
-          status: 'READY',
-          orderType: 'PICKUP',
-          paymentStatus: 'PAID',
-          paymentMethod: 'CARD',
-          orderTime: new Date(Date.now() - 35 * 60000).toISOString(), // 35 minutes ago
-        },
-        {
-          id: 1004,
-          customerId: 4,
-          customerName: "Sarah Wilson",
-          customerPhone: "+1 (555) 321-0987",
-          customerEmail: "sarah@example.com",
-          deliveryAddress: "789 Pine St, City, State 12345",
-          items: [
-            { id: 7, menuItemId: 2, name: "Vegetable Biryani", price: 14.99, quantity: 1 }
-          ],
-          totalAmount: 14.99,
-          status: 'OUT_FOR_DELIVERY',
-          orderType: 'DELIVERY',
-          paymentStatus: 'PAID',
-          paymentMethod: 'CASH',
-          orderTime: new Date(Date.now() - 45 * 60000).toISOString(), // 45 minutes ago
-          estimatedDeliveryTime: new Date(Date.now() + 5 * 60000).toISOString(), // 5 minutes from now
-          deliveryAgent: {
-            id: 1,
-            name: "Alex Driver",
-            phone: "+1 (555) 111-2222"
-          }
-        }
-      ];
-      
-      setOrders(mockOrders);
+      const response = await orderService.getRestaurantOrders({
+        restaurantId: activeRestaurantId,
+        size: 50,
+      });
+
+      const mapped: Order[] = response.orders.map((o: any) => ({
+        id: Number(o.id),
+        customerId: o.customerId,
+        customerName: o.customerName,
+        customerPhone: o.customerPhone || '',
+        customerEmail: o.customerEmail || '',
+        deliveryAddress: o.deliveryAddress || '',
+        items: (o.items || []).map((item: any) => ({
+          id: item.id,
+          menuItemId: item.menuItemId,
+          name: item.name,
+          price: Number(item.price),
+          quantity: item.quantity,
+          specialInstructions: item.specialInstructions,
+        })),
+        totalAmount: Number(o.totalAmount),
+        status: o.status,
+        orderType: o.orderType || 'DELIVERY',
+        paymentStatus: o.paymentStatus || 'PENDING',
+        paymentMethod: o.paymentMethod || 'COD',
+        orderTime: o.orderTime,
+        estimatedDeliveryTime: o.estimatedDeliveryTime,
+        actualDeliveryTime: o.actualDeliveryTime,
+        specialInstructions: o.specialInstructions,
+        deliveryAgent: o.deliveryAgent,
+      }));
+
+      setOrders(mapped);
     } catch (error) {
       console.error('Failed to load orders:', error);
+      setOrders([]);
     } finally {
       setLoading(false);
     }
@@ -184,10 +154,10 @@ const OrderManagement: React.FC = () => {
 
   const handleStatusChange = async (orderId: number, newStatus: Order['status']) => {
     try {
-      setOrders(prev => prev.map(order => 
+      await orderService.updateOrderStatus(String(orderId), newStatus);
+      setOrders(prev => prev.map(order =>
         order.id === orderId ? { ...order, status: newStatus } : order
       ));
-      // TODO: API call to update order status
     } catch (error) {
       console.error('Failed to update order status:', error);
     }
@@ -215,6 +185,10 @@ const OrderManagement: React.FC = () => {
 
   const formatDate = (timeString: string) => {
     return new Date(timeString).toLocaleDateString();
+  };
+
+  const handleRefresh = async () => {
+    await loadOrders(restaurantId);
   };
 
   const getTimeAgo = (timeString: string) => {
@@ -276,7 +250,7 @@ const OrderManagement: React.FC = () => {
                   <p className="text-muted mb-0">Manage and track your restaurant orders</p>
                 </div>
               </div>
-              <Button variant="outline-primary" onClick={loadOrders}>
+              <Button variant="outline-primary" onClick={handleRefresh}>
                 <RefreshCw size={16} className="me-2" />
                 Refresh
               </Button>

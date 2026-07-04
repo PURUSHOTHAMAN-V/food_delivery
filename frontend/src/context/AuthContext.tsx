@@ -60,21 +60,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       const token = localStorage.getItem('token');
       if (token) {
-        // Validate token and get user data
-        // For now, using dummy data
-        const dummyUser: User = {
-          id: 1,
-          username: 'John Doe',
-          email: 'john@example.com',
-          role: 'CUSTOMER',
-          profileImage: undefined,
-          isVerified: true
+        const currentUser = await authService.getCurrentUser();
+        const validUser: User = {
+          id: currentUser.id,
+          username: currentUser.username,
+          email: currentUser.email,
+          role: currentUser.role as 'CUSTOMER' | 'RESTAURANT' | 'ADMIN',
+          profileImage: currentUser.profileImage,
+          isVerified: currentUser.isVerified
         };
-        setUser(dummyUser);
+        setUser(validUser);
       }
     } catch (error) {
       console.error('Auth initialization error:', error);
       localStorage.removeItem('token');
+      setUser(null);
     } finally {
       setIsLoading(false);
     }
@@ -83,49 +83,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const login = async (email: string, password: string): Promise<void> => {
     try {
       setIsLoading(true);
-      
-      // Use real API service or fallback to demo mode
-      try {
-        const response = await authService.login({ email, password });
-        
-        if (response.success && response.token && response.user) {
-          localStorage.setItem('token', response.token);
-          
-          const user: User = {
-            id: response.user.id,
-            username: response.user.username,
-            email: response.user.email,
-            role: response.user.role as 'CUSTOMER' | 'RESTAURANT' | 'ADMIN',
-            profileImage: undefined,
-            isVerified: true
-          };
-          
-          setUser(user);
-        } else {
-          throw new Error(response.message || 'Login failed');
-        }
-      } catch (apiError) {
-        // Fallback to demo mode if API is not available
-        console.warn('API not available, using demo mode:', apiError);
-        
-        if (email && password) {
-          const token = 'demo-jwt-token';
-          localStorage.setItem('token', token);
-          
-          const demoUser: User = {
-            id: 1,
-            username: 'Demo User',
-            email: email,
-            role: email.includes('admin') ? 'ADMIN' : 
-                  email.includes('restaurant') ? 'RESTAURANT' : 'CUSTOMER',
-            profileImage: undefined,
-            isVerified: true
-          };
-          
-          setUser(demoUser);
-        } else {
-          throw new Error('Invalid credentials');
-        }
+      const response = await authService.login({ email, password });
+      if (response.token && response.user) {
+        localStorage.setItem('token', response.token);
+
+        const user: User = {
+          id: response.user.id,
+          username: response.user.username,
+          email: response.user.email,
+          role: response.user.role as 'CUSTOMER' | 'RESTAURANT' | 'ADMIN',
+          profileImage: response.user.profileImage,
+          isVerified: response.user.isVerified ?? false
+        };
+
+        setUser(user);
+      } else {
+        throw new Error(response.message || 'Login failed');
       }
     } catch (error) {
       throw error;
@@ -137,47 +110,26 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const register = async (userData: RegisterData): Promise<void> => {
     try {
       setIsLoading(true);
-      
-      // Use real API service or fallback to demo mode
-      try {
-        const response = await authService.register({
-          ...userData,
-          role: userData.role || 'CUSTOMER'
-        });
-        
-        if (response.success && response.token && response.user) {
-          localStorage.setItem('token', response.token);
-          
-          const user: User = {
-            id: response.user.id,
-            username: response.user.username,
-            email: response.user.email,
-            role: response.user.role as 'CUSTOMER' | 'RESTAURANT' | 'ADMIN',
-            profileImage: undefined,
-            isVerified: false
-          };
-          
-          setUser(user);
-        } else {
-          throw new Error(response.message || 'Registration failed');
-        }
-      } catch (apiError) {
-        // Fallback to demo mode if API is not available
-        console.warn('API not available, using demo mode:', apiError);
-        
-        const token = 'demo-jwt-token';
-        localStorage.setItem('token', token);
-        
-        const newUser: User = {
-          id: Date.now(),
-          username: `${userData.firstName} ${userData.lastName}`,
-          email: userData.email,
-          role: (userData.role as any) || 'CUSTOMER',
-          profileImage: undefined,
-          isVerified: false
+      const response = await authService.register({
+        ...userData,
+        role: userData.role || 'CUSTOMER'
+      });
+
+      if (response.token && response.user) {
+        localStorage.setItem('token', response.token);
+
+        const user: User = {
+          id: response.user.id,
+          username: response.user.username,
+          email: response.user.email,
+          role: response.user.role as 'CUSTOMER' | 'RESTAURANT' | 'ADMIN',
+          profileImage: response.user.profileImage,
+          isVerified: response.user.isVerified ?? false
         };
-        
-        setUser(newUser);
+
+        setUser(user);
+      } else {
+        throw new Error(response.message || 'Registration failed');
       }
     } catch (error) {
       throw error;

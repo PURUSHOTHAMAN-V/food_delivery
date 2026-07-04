@@ -41,6 +41,7 @@ export interface Restaurant {
   openingHours?: string;
   isVeg: boolean;
   priceRange: number[];
+  ownerId?: number;
 }
 
 export interface MenuItem {

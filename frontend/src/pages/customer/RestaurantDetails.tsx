@@ -4,6 +4,7 @@ import { Star, Clock, MapPin, Plus, Minus, ShoppingCart, Heart, ArrowLeft, LogIn
 import { useParams, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
+import restaurantService from '../../services/restaurantService';
 
 interface Restaurant {
   id: number;
@@ -40,86 +41,6 @@ interface MenuItem {
   spiceLevel: string;
 }
 
-// Mock data
-const mockRestaurant: Restaurant = {
-  id: 1,
-  name: "Spice Garden Indian Restaurant",
-  cuisine: "Indian, North Indian",
-  rating: 4.5,
-  reviewCount: 324,
-  deliveryTime: "30-45 min",
-  deliveryFee: 2.99,
-  minimumOrder: 15.00,
-  image: "https://via.placeholder.com/800x400?text=Spice+Garden",
-  coverImage: "https://via.placeholder.com/1200x300?text=Restaurant+Cover",
-  isOpen: true,
-  distance: "1.2 km",
-  address: "123 Food Street, Downtown, City 12345",
-  phone: "+1 (555) 123-4567",
-  description: "Authentic Indian cuisine with traditional recipes passed down through generations. We use the finest spices and freshest ingredients to bring you the true taste of India.",
-  tags: ["Vegetarian Friendly", "Popular", "Authentic", "Family Restaurant"],
-  openingHours: "11:00 AM - 10:00 PM"
-};
-
-const mockMenuItems: MenuItem[] = [
-  {
-    id: 1,
-    name: "Butter Chicken",
-    description: "Creamy tomato-based curry with tender chicken pieces, served with basmati rice",
-    price: 12.99,
-    image: "https://via.placeholder.com/200x150?text=Butter+Chicken",
-    isAvailable: true,
-    isVeg: false,
-    isBestseller: true,
-    rating: 4.6,
-    totalOrders: 120,
-    preparationTime: "15-20 min",
-    spiceLevel: "Medium"
-  },
-  {
-    id: 2,
-    name: "Biryani Special",
-    description: "Aromatic basmati rice with marinated chicken and traditional spices",
-    price: 14.99,
-    image: "https://via.placeholder.com/200x150?text=Biryani",
-    isAvailable: true,
-    isVeg: false,
-    isBestseller: false,
-    rating: 4.8,
-    totalOrders: 200,
-    preparationTime: "25-30 min",
-    spiceLevel: "Mild"
-  },
-  {
-    id: 3,
-    name: "Paneer Tikka",
-    description: "Grilled cottage cheese with bell peppers and onions, served with mint chutney",
-    price: 10.99,
-    image: "https://via.placeholder.com/200x150?text=Paneer+Tikka",
-    isAvailable: true,
-    isVeg: true,
-    isBestseller: false,
-    rating: 4.4,
-    totalOrders: 85,
-    preparationTime: "12-15 min",
-    spiceLevel: "Medium"
-  },
-  {
-    id: 4,
-    name: "Naan Bread",
-    description: "Fresh baked Indian bread, perfect with curries",
-    price: 3.99,
-    image: "https://via.placeholder.com/200x150?text=Naan",
-    isAvailable: true,
-    isVeg: true,
-    isBestseller: false,
-    rating: 4.2,
-    totalOrders: 50,
-    preparationTime: "8-10 min",
-    spiceLevel: "None"
-  }
-];
-
 const RestaurantDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -135,16 +56,64 @@ const RestaurantDetails: React.FC = () => {
   const [activeTab, setActiveTab] = useState('menu');
 
   useEffect(() => {
-    // Simulate API call
-    setLoading(true);
-    setTimeout(() => {
-      setRestaurant(mockRestaurant);
-      setMenuItems(mockMenuItems);
-      setLoading(false);
-    }, 1000);
+    const loadData = async () => {
+      if (!id) return;
+      setLoading(true);
+      try {
+        const [restaurantData, menuData] = await Promise.all([
+          restaurantService.getRestaurantById(Number(id)),
+          restaurantService.getRestaurantMenu(Number(id)),
+        ]);
+
+        setRestaurant({
+          id: restaurantData.id,
+          name: restaurantData.name,
+          cuisine: Array.isArray(restaurantData.cuisine) ? restaurantData.cuisine.join(', ') : String(restaurantData.cuisine),
+          rating: restaurantData.rating,
+          reviewCount: restaurantData.reviewCount || 0,
+          deliveryTime: restaurantData.deliveryTime,
+          deliveryFee: restaurantData.deliveryFee || 40,
+          minimumOrder: restaurantData.minimumOrder || 100,
+          image: restaurantData.image || restaurantData.coverImage || '',
+          coverImage: restaurantData.coverImage || restaurantData.image || '',
+          isOpen: restaurantData.isOpen ?? true,
+          distance: `${restaurantData.distance || 1} km`,
+          address: restaurantData.address || restaurantData.location || '',
+          phone: restaurantData.phone || '',
+          description: restaurantData.description || '',
+          tags: restaurantData.tags || [],
+          openingHours: restaurantData.openingHours || '',
+        });
+
+        setMenuItems(menuData.map((item) => ({
+          id: item.id,
+          name: item.name,
+          description: item.description,
+          price: Number(item.price),
+          image: item.image || '',
+          isAvailable: item.isAvailable !== false,
+          isVeg: item.isVeg,
+          isBestseller: item.isBestseller || false,
+          rating: Number(item.rating) || 0,
+          totalOrders: item.totalOrders || 0,
+          preparationTime: `${item.preparationTime} min`,
+          spiceLevel: item.spiceLevel || '',
+        })));
+      } catch (error) {
+        console.error('Failed to load restaurant:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
   }, [id]);
 
   const handleAddToCart = (item: MenuItem, qty: number = 1, instructions: string = '') => {
+    if (!item.isAvailable) {
+      alert('This item is currently out of stock.');
+      return;
+    }
+
     if (!isAuthenticated) {
       // Show login prompt instead of adding to cart
       const shouldLogin = window.confirm(

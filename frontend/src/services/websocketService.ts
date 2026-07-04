@@ -46,7 +46,7 @@ class WebSocketService {
     }
 
     const token = localStorage.getItem('token');
-    const socketUrl = process.env.REACT_APP_WEBSOCKET_URL || 'http://localhost:8080';
+    const socketUrl = process.env.REACT_APP_WEBSOCKET_URL || 'http://localhost:8081';
 
     this.socket = io(socketUrl, {
       auth: {

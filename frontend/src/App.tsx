@@ -40,7 +40,7 @@ import AdminAnalytics from './pages/admin/AdminAnalytics';
 // Auth Pages
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+// import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 
 function App() {
   return (
@@ -58,7 +58,7 @@ function App() {
                 <Route path="/restaurant/:id" element={<RestaurantDetails />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                {/* <Route path="/forgot-password" element={<ForgotPasswordPage />} /> */}
 
                 {/* Customer Routes */}
                 <Route path="/cart" element={<ProtectedRoute roles={['CUSTOMER']}><CartPage /></ProtectedRoute>} />

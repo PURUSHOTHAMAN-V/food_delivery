@@ -15,7 +15,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { formatPrice } from '../../utils/currencyUtils';
-import { indianRestaurants, indianMenuItems } from '../../data/indianFoodData';
+import menuService from '../../services/menuService';
+import restaurantService from '../../services/restaurantService';
 
 interface MenuItem {
   id: number;
@@ -52,6 +53,7 @@ const MenuManagement: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [restaurantId, setRestaurantId] = useState<number | null>(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -72,81 +74,44 @@ const MenuManagement: React.FC = () => {
 
   useEffect(() => {
     loadMenuData();
-  }, []);
+  }, [user]);
 
   const loadMenuData = async () => {
     try {
       setLoading(true);
-      // TODO: Replace with actual API call
-      const mockMenuItems: MenuItem[] = [
-        {
-          id: 1,
-          name: "Butter Chicken",
-          description: "Creamy tomato-based curry with tender chicken pieces",
-          price: 16.99,
-          category: "Main Course",
-          image: "/api/placeholder/300/200",
-          isAvailable: true,
-          isVegetarian: false,
-          isVegan: false,
-          isGlutenFree: false,
-          spiceLevel: "Medium",
-          preparationTime: 25,
-          calories: 480,
-          ingredients: ["Chicken", "Tomatoes", "Cream", "Butter", "Spices"]
-        },
-        {
-          id: 2,
-          name: "Vegetable Biryani",
-          description: "Fragrant basmati rice with mixed vegetables and aromatic spices",
-          price: 14.99,
-          category: "Main Course",
-          image: "/api/placeholder/300/200",
-          isAvailable: true,
-          isVegetarian: true,
-          isVegan: false,
-          isGlutenFree: true,
-          spiceLevel: "Mild",
-          preparationTime: 30,
-          calories: 420,
-          ingredients: ["Basmati Rice", "Mixed Vegetables", "Yogurt", "Spices"]
-        },
-        {
-          id: 3,
-          name: "Samosas",
-          description: "Crispy pastries filled with spiced potatoes and peas",
-          price: 6.99,
-          category: "Appetizer",
-          image: "/api/placeholder/300/200",
-          isAvailable: true,
-          isVegetarian: true,
-          isVegan: true,
-          isGlutenFree: false,
-          spiceLevel: "Mild",
-          preparationTime: 15,
-          calories: 180
-        },
-        {
-          id: 4,
-          name: "Gulab Jamun",
-          description: "Sweet milk dumplings in sugar syrup",
-          price: 5.99,
-          category: "Dessert",
-          image: "/api/placeholder/300/200",
-          isAvailable: false,
-          isVegetarian: true,
-          isVegan: false,
-          isGlutenFree: false,
-          spiceLevel: "None",
-          preparationTime: 10,
-          calories: 250
-        }
-      ];
+      let activeRestaurantId = restaurantId;
 
-      setMenuItems(mockMenuItems);
+      if (!activeRestaurantId && user?.id) {
+        const owned = await restaurantService.getRestaurants();
+        const ownerRestaurant = owned.find((r: { ownerId?: number }) => r.ownerId === user.id);
+        activeRestaurantId = ownerRestaurant?.id ?? owned[0]?.id ?? 1;
+        setRestaurantId(activeRestaurantId);
+      } else if (!activeRestaurantId) {
+        activeRestaurantId = 1;
+        setRestaurantId(1);
+      }
 
-      // Group items by category
-      const groupedCategories = mockMenuItems.reduce((acc, item) => {
+      const apiItems = await menuService.getAllRestaurantMenu(activeRestaurantId!);
+      const transformed: MenuItem[] = apiItems.map((item) => ({
+        id: item.id,
+        name: item.name,
+        description: item.description,
+        price: Number(item.price),
+        category: item.category,
+        image: item.image || '/api/placeholder/300/200',
+        isAvailable: item.isAvailable,
+        isVegetarian: item.isVeg,
+        isVegan: false,
+        isGlutenFree: false,
+        spiceLevel: (item.spiceLevel as MenuItem['spiceLevel']) || 'None',
+        preparationTime: item.preparationTime,
+        calories: undefined,
+        ingredients: [],
+      }));
+
+      setMenuItems(transformed);
+
+      const groupedCategories = transformed.reduce((acc, item) => {
         const existingCategory = acc.find(cat => cat.name === item.category);
         if (existingCategory) {
           existingCategory.items.push(item);
@@ -155,7 +120,7 @@ const MenuManagement: React.FC = () => {
             id: acc.length + 1,
             name: item.category,
             description: `${item.category} items`,
-            items: [item]
+            items: [item],
           });
         }
         return acc;
@@ -223,10 +188,12 @@ const MenuManagement: React.FC = () => {
 
   const handleToggleAvailability = async (itemId: number) => {
     try {
-      setMenuItems(prev => prev.map(item => 
-        item.id === itemId ? { ...item, isAvailable: !item.isAvailable } : item
+      const item = menuItems.find(i => i.id === itemId);
+      if (!item) return;
+      const updated = await menuService.updateAvailability(itemId, !item.isAvailable);
+      setMenuItems(prev => prev.map(i =>
+        i.id === itemId ? { ...i, isAvailable: updated.isAvailable } : i
       ));
-      // TODO: API call to update availability
     } catch (error) {
       console.error('Failed to toggle availability:', error);
     }

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { MapPin, CreditCard, Clock, Plus, Edit2, Trash2, ArrowLeft } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
+import orderService from '../../services/orderService';
 
 interface Address {
   id: number;
@@ -91,27 +92,45 @@ const CheckoutPage: React.FC = () => {
 
     setLoading(true);
     try {
-      // Simulate order placement
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      const orderId = 'ORD' + Date.now();
-      
-      // Clear cart after successful order
+      const restaurantId = items[0]?.restaurantId;
+      if (!restaurantId) {
+        throw new Error('Invalid cart — no restaurant associated');
+      }
+
+      const order = await orderService.createOrder({
+        restaurantId,
+        customerId: user?.id || 1,
+        items: items.map(item => ({
+          menuItemId: item.menuItemId,
+          name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+          specialInstructions: item.specialInstructions,
+        })),
+        orderType,
+        paymentMethod: selectedPayment.type,
+        deliveryAddress: selectedAddress ? {
+          type: selectedAddress.type,
+          address: selectedAddress.address,
+          landmark: selectedAddress.landmark,
+        } : undefined,
+        specialInstructions,
+      });
+
       clearCart();
-      
-      // Navigate to order confirmation
-      navigate(`/order/${orderId}`, { 
-        state: { 
+
+      navigate(`/order/${order.id}`, {
+        state: {
           orderDetails: {
-            id: orderId,
-            items: items,
-            total: total,
+            id: order.id,
+            items,
+            total: order.total || total,
             address: selectedAddress,
             paymentMethod: selectedPayment,
-            orderType: orderType,
-            specialInstructions: specialInstructions
-          }
-        } 
+            orderType,
+            specialInstructions,
+          },
+        },
       });
     } catch (error) {
       console.error('Order placement failed:', error);
